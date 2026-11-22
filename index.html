@@ -1,0 +1,1946 @@
+﻿<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>人物年表ジェネレーター</title>
+<style>
+  :root {
+    --bg-body: #f3f4f6;
+    --bg-panel: #ffffff;
+    --border-color: #d1d5db;
+    --text-main: #1f2937;
+    --text-muted: #6b7280;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Noto Sans JP', 'Yu Gothic', 'Meiryo', sans-serif;
+    background-color: var(--bg-body);
+    color: var(--text-main);
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* ヘッダー */
+  header {
+    background-color: #1e293b;
+    color: #ffffff;
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  }
+
+  header h1 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  header .badge {
+    font-size: 11px;
+    background: #334155;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: 400;
+    color: #cbd5e1;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 10px;
+  }
+
+  button.btn-primary {
+    background-color: #10b981;
+    color: #fff;
+    border: none;
+    padding: 7px 14px;
+    border-radius: 5px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.15s;
+  }
+
+  button.btn-primary:hover {
+    background-color: #059669;
+  }
+
+  button.btn-secondary {
+    background-color: #3b82f6;
+    color: #fff;
+    border: none;
+    padding: 7px 14px;
+    border-radius: 5px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.15s;
+  }
+
+  button.btn-secondary:hover {
+    background-color: #2563eb;
+  }
+
+  button.btn-update {
+    background-color: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 5px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    width: 100%;
+    transition: background-color 0.15s;
+  }
+
+  button.btn-update:hover {
+    background-color: var(--accent-hover);
+  }
+
+  /* メインレイアウト */
+  .main-container {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* 左側コントロールパネル */
+  .sidebar {
+    width: 390px;
+    background-color: var(--bg-panel);
+    border-right: 1px solid var(--border-color);
+    padding: 16px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    flex-shrink: 0;
+  }
+
+  .privacy-banner {
+    background-color: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    color: #065f46;
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 11.5px;
+    line-height: 1.5;
+    font-weight: 600;
+  }
+
+  .control-group {
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    padding: 12px;
+    background-color: #fafafa;
+  }
+
+  .control-group-title {
+    font-size: 13px;
+    font-weight: 700;
+    margin: 0 0 10px 0;
+    color: #111827;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .note-text {
+    font-size: 11px;
+    color: #4b5563;
+    margin: 6px 0 0 0;
+    line-height: 1.4;
+  }
+
+  /* ラジオボタン・ボタングループ */
+  .radio-cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .radio-cards.cols-4 {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .radio-cards.cols-2 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .radio-card {
+    position: relative;
+    cursor: pointer;
+  }
+
+  .radio-card input[type="radio"] {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .radio-card-label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 6px;
+    border: 1.5px solid #d1d5db;
+    border-radius: 6px;
+    background: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    transition: all 0.15s;
+    text-align: center;
+    gap: 4px;
+  }
+
+  .radio-card-sub {
+    font-size: 10px;
+    font-weight: 400;
+    color: var(--text-muted);
+  }
+
+  .radio-card input[type="radio"]:checked + .radio-card-label {
+    border-color: var(--accent);
+    background-color: #eff6ff;
+    color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+
+  /* カラープレビューチップ */
+  .color-swatch {
+    width: 100%;
+    height: 12px;
+    border-radius: 3px;
+    border: 1px solid rgba(0,0,0,0.15);
+  }
+
+  .swatch-green {
+    background: linear-gradient(90deg, #44AA00 0%, #a3e048 50%, #005fbc 100%);
+  }
+
+  .swatch-purple {
+    background: linear-gradient(90deg, #63d8f2 0%, #a6b2ec 45%, #db7bc9 78%, #f8619e 100%);
+  }
+
+  .swatch-olive {
+    background-color: #808000;
+  }
+
+  .swatch-gold {
+    background: linear-gradient(90deg, #f3c64f 0%, #fae06b 25%, #b57819 60%, #fbe468 85%, #e5b73b 100%);
+  }
+
+  .swatch-black {
+    background-color: #111111;
+    border-color: #111111;
+  }
+
+  .swatch-white-bordered {
+    background-color: #ffffff;
+    border: 1.5px solid #111111;
+  }
+
+  /* 年範囲入力 */
+  .year-inputs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+  }
+
+  .year-inputs input[type="number"] {
+    width: 85px;
+    padding: 5px 8px;
+    border: 1px solid #d1d5db;
+    border-radius: 4px;
+    font-size: 13px;
+  }
+
+  /* CSVテキストエリア */
+  .csv-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+
+  .file-upload-btn {
+    font-size: 11px;
+    background: #e5e7eb;
+    color: #374151;
+    padding: 3px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    border: 1px solid #d1d5db;
+    font-weight: 600;
+  }
+
+  .file-upload-btn:hover {
+    background: #d1d5db;
+  }
+
+  textarea.csv-editor {
+    width: 100%;
+    height: 145px;
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 11.5px;
+    line-height: 1.45;
+    padding: 8px;
+    border: 1px solid #d1d5db;
+    border-radius: 4px;
+    resize: vertical;
+    white-space: pre;
+    overflow-x: auto;
+  }
+
+  textarea.csv-editor.events-editor {
+    height: 95px;
+  }
+
+  .update-btn-wrap {
+    margin-top: 10px;
+  }
+
+  /* 右側プレビューエリア */
+  .preview-wrapper {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background-color: #e5e7eb;
+    overflow: hidden;
+  }
+
+  .preview-toolbar {
+    background-color: #f9fafb;
+    border-bottom: 1px solid var(--border-color);
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #4b5563;
+  }
+
+  .zoom-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .zoom-controls button {
+    background: #ffffff;
+    border: 1px solid #d1d5db;
+    border-radius: 4px;
+    padding: 2px 8px;
+    cursor: pointer;
+    font-size: 12px;
+  }
+
+  .zoom-controls button:hover {
+    background: #f3f4f6;
+  }
+
+  .canvas-viewport {
+    flex: 1;
+    overflow: auto;
+    padding: 24px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-start;
+  }
+
+  .svg-paper {
+    background-color: #ffffff;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+    transform-origin: top left;
+    display: inline-block;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>
+    人物年表ジェネレーター
+    <span class="badge" id="header-scale-badge">1px = 1mm / 年</span>
+  </h1>
+  <div class="header-actions">
+    <button type="button" class="btn-primary" id="btn-download-svg">SVGダウンロード</button>
+    <button type="button" class="btn-secondary" id="btn-download-jpeg">JPEGダウンロード</button>
+  </div>
+</header>
+
+<div class="main-container">
+  <!-- 左側設定パネル -->
+  <aside class="sidebar">
+
+    <!-- プライバシー案内 -->
+    <div class="privacy-banner">
+      🔒 読み込んだCSVデータはお使いのブラウザ内でのみ処理されます。外部サーバーへの送信や保存は行われません。
+    </div>
+
+    <!-- 1. 行幅選択 -->
+    <div class="control-group">
+      <div class="control-group-title">1. 行幅の選択</div>
+      <div class="radio-cards">
+        <label class="radio-card">
+          <input type="radio" name="rowSize" value="small">
+          <span class="radio-card-label">
+            小
+            <span class="radio-card-sub">行4 / バー2</span>
+          </span>
+        </label>
+        <label class="radio-card">
+          <input type="radio" name="rowSize" value="medium" checked>
+          <span class="radio-card-label">
+            中
+            <span class="radio-card-sub">行6 / バー4</span>
+          </span>
+        </label>
+        <label class="radio-card">
+          <input type="radio" name="rowSize" value="large">
+          <span class="radio-card-label">
+            大
+            <span class="radio-card-sub">行8 / バー5</span>
+          </span>
+        </label>
+      </div>
+    </div>
+
+    <!-- 2. 横幅選択 -->
+    <div class="control-group">
+      <div class="control-group-title">2. 横幅</div>
+      <div class="radio-cards cols-4">
+        <label class="radio-card">
+          <input type="radio" name="pixelsPerYear" value="1" checked>
+          <span class="radio-card-label">
+            1
+            <span class="radio-card-sub">1mm/年</span>
+          </span>
+        </label>
+        <label class="radio-card">
+          <input type="radio" name="pixelsPerYear" value="2">
+          <span class="radio-card-label">
+            2
+            <span class="radio-card-sub">2mm/年</span>
+          </span>
+        </label>
+        <label class="radio-card">
+          <input type="radio" name="pixelsPerYear" value="3">
+          <span class="radio-card-label">
+            3
+            <span class="radio-card-sub">3mm/年</span>
+          </span>
+        </label>
+        <label class="radio-card">
+          <input type="radio" name="pixelsPerYear" value="4">
+          <span class="radio-card-label">
+            4
+            <span class="radio-card-sub">4mm/年</span>
+          </span>
+        </label>
+      </div>
+      <p class="note-text">※１の選択時に年代幅を350年以内に設定するとA3サイズの用紙に1年=1mmで収まります。</p>
+    </div>
+
+    <!-- 3. 人物バーの色選択 -->
+    <div class="control-group">
+      <div class="control-group-title">3. 人物バーの色</div>
+      <div class="radio-cards cols-2">
+        <label class="radio-card">
+          <input type="radio" name="barColor" value="green" checked>
+          <span class="radio-card-label">
+            <span class="color-swatch swatch-green"></span>
+            緑
+          </span>
+        </label>
+        <label class="radio-card">
+          <input type="radio" name="barColor" value="purple">
+          <span class="radio-card-label">
+            <span class="color-swatch swatch-purple"></span>
+            紫
+          </span>
+        </label>
+        <label class="radio-card">
+          <input type="radio" name="barColor" value="olive">
+          <span class="radio-card-label">
+            <span class="color-swatch swatch-olive"></span>
+            オリーブ
+          </span>
+        </label>
+        <label class="radio-card">
+          <input type="radio" name="barColor" value="gold">
+          <span class="radio-card-label">
+            <span class="color-swatch swatch-gold"></span>
+            ゴールド
+          </span>
+        </label>
+        <label class="radio-card">
+          <input type="radio" name="barColor" value="black">
+          <span class="radio-card-label">
+            <span class="color-swatch swatch-black"></span>
+            黒
+          </span>
+        </label>
+        <label class="radio-card">
+          <input type="radio" name="barColor" value="white_bordered">
+          <span class="radio-card-label">
+            <span class="color-swatch swatch-white-bordered"></span>
+            白（黒枠）
+          </span>
+        </label>
+      </div>
+    </div>
+
+    <!-- 4. 年代範囲 -->
+    <div class="control-group">
+      <div class="control-group-title">4. 年代軸の範囲</div>
+      <div class="year-inputs">
+        <label>開始: <input type="number" id="input-start-year" value="1540" step="10"></label>
+        <span>～</span>
+        <label>終了: <input type="number" id="input-end-year" value="2040" step="10"></label>
+      </div>
+      <p class="note-text">※元号は1492～2050までが表示範囲です。</p>
+    </div>
+
+    <!-- 5. 人物データ (pname.csv) -->
+    <div class="control-group">
+      <div class="csv-header-row">
+        <span class="control-group-title" style="margin:0;">5. 人物データ (pname.csv)</span>
+        <label class="file-upload-btn">
+          CSV読込
+          <input type="file" id="file-pname" accept=".csv,text/csv" style="display:none;">
+        </label>
+      </div>
+      <textarea id="csv-pname" class="csv-editor" spellcheck="false"></textarea>
+      <p class="note-text">※CSVはUTF-8(コンマ区切り）のこと。（手修正・手入力後は下の「更新」ボタンで反映）</p>
+    </div>
+
+    <!-- 6. 出来事データ (events.csv) -->
+    <div class="control-group">
+      <div class="csv-header-row">
+        <span class="control-group-title" style="margin:0;">6. 出来事データ (events.csv)</span>
+        <label class="file-upload-btn">
+          CSV読込
+          <input type="file" id="file-events" accept=".csv,text/csv" style="display:none;">
+        </label>
+      </div>
+      <textarea id="csv-events" class="csv-editor events-editor" spellcheck="false"></textarea>
+      <p class="note-text">※CSVはUTF-8(コンマ区切り）のこと。（手修正・手入力後は下の「更新」ボタンで反映）</p>
+      <div class="update-btn-wrap">
+        <button type="button" class="btn-update" id="btn-update-csv">更新</button>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- 右側SVGプレビュー -->
+  <main class="preview-wrapper">
+    <div class="preview-toolbar">
+      <span id="status-info">サイズ: - × - mm</span>
+      <div class="zoom-controls">
+        <span>表示倍率:</span>
+        <button type="button" id="zoom-out">－</button>
+        <span id="zoom-label">100%</span>
+        <button type="button" id="zoom-in">＋</button>
+        <button type="button" id="zoom-reset">リセット</button>
+      </div>
+    </div>
+    <div class="canvas-viewport">
+      <div id="svg-container" class="svg-paper"></div>
+    </div>
+  </main>
+</div>
+
+<script>
+(function() {
+  const DEFAULT_PNAME_CSV = `relation,name,birth,death,age
+初代,徳川家康,1543,1616,73
+,,,,
+,,,,
+第2代,徳川秀忠,1579,1632,52
+第3代,徳川家光,1604,1651,46
+第4代,徳川家綱,1641,1680,38
+第5代,徳川綱吉,1646,1709,62
+第6代,徳川家宣,1662,1712,50
+第7代,徳川家継,1709,1716,6
+第8代,徳川吉宗,1684,1751,66
+第9代,徳川家重,1712,1761,49
+第10代,徳川家治,1737,1786,49
+第11代,徳川家斉,1773,1841,67
+第12代,徳川家慶,1793,1853,60
+第13代,徳川家定,1824,1858,34
+第14代,徳川家茂,1846,1866,20
+第15代,徳川慶喜,1837,1913,76
+,,,,
+第16代,徳川家達,1863,1940,77
+第17代,徳川家正,1884,1963,79
+第18代,徳川恒孝,1940,2026,86
+第19代,徳川家広,1965,2026,61`;
+
+  const DEFAULT_EVENTS_CSV = `year,event
+1543,鉄砲伝来
+1549,キリスト教伝来
+1560,桶狭間の戦い
+1573,室町幕府滅亡
+1575,長篠の戦い
+1582,本能寺の変
+1590,天下統一
+1600,関ヶ原の戦い
+1603,江戸幕府開府
+1615,大坂夏の陣
+1637,島原の乱
+1639,鎖国完成
+1688,元禄文化の隆盛
+1716,享保の改革
+1742,寛保の御定書制定
+1787,寛政の改革
+1792,ロシア使節ラクスマン来航
+1837,大塩平八郎の乱
+1841,天保の改革
+1853,黒船来航
+1854,日米和親条約
+1858,日米修好通商条約
+1867,大政奉還
+1868,明治維新
+1871,廃藩置県
+1889,大日本帝国憲法発布
+1894,日清戦争開戦
+1904,日露戦争開戦
+1923,関東大震災
+1931,満州事変
+1945,終戦
+1951,サンフランシスコ平和条約
+1964,東京オリンピック`;
+
+  const ROW_SIZE_PRESETS = {
+    small:  { row_height: 4, bar_height: 2 },
+    medium: { row_height: 6, bar_height: 4 },
+    large:  { row_height: 8, bar_height: 5 }
+  };
+
+  const BAR_COLOR_PRESETS = {
+    green: {
+      type: "gradient",
+      stops: [
+        { offset: "0%",   color: "#44AA00" },
+        { offset: "50%",  color: "#a3e048" },
+        { offset: "100%", color: "#005fbc" }
+      ],
+      fadeColor: "#005fbc",
+      stroke: "none",
+      strokeWidth: "0"
+    },
+    purple: {
+      type: "gradient",
+      stops: [
+        { offset: "0%",   color: "#63d8f2" },
+        { offset: "45%",  color: "#a6b2ec" },
+        { offset: "78%",  color: "#db7bc9" },
+        { offset: "100%", color: "#f8619e" }
+      ],
+      fadeColor: "#f8619e",
+      stroke: "none",
+      strokeWidth: "0"
+    },
+    olive: {
+      type: "solid",
+      color: "#808000",
+      fadeColor: "#808000",
+      stroke: "none",
+      strokeWidth: "0"
+    },
+    gold: {
+      type: "gradient",
+      stops: [
+        { offset: "0%",   color: "#f3c64f" },
+        { offset: "25%",  color: "#fae06b" },
+        { offset: "60%",  color: "#b57819" },
+        { offset: "85%",  color: "#fbe468" },
+        { offset: "100%", color: "#e5b73b" }
+      ],
+      fadeColor: "#e5b73b",
+      stroke: "none",
+      strokeWidth: "0"
+    },
+    black: {
+      type: "solid",
+      color: "#111111",
+      fadeColor: "#111111",
+      stroke: "none",
+      strokeWidth: "0"
+    },
+    white_bordered: {
+      type: "solid",
+      color: "#FFFFFF",
+      fadeColor: "#FFFFFF",
+      stroke: "#111111",
+      strokeWidth: "0.4"
+    }
+  };
+
+  const ERAS = [
+    ["明応", 1492, 1501],
+    ["文亀", 1501, 1504],
+    ["永正", 1504, 1521],
+    ["大永", 1521, 1528],
+    ["享禄", 1528, 1532],
+    ["天文", 1532, 1555],
+    ["弘治", 1555, 1558],
+    ["永禄", 1558, 1570],
+    ["元亀", 1570, 1573],
+    ["天正", 1573, 1592],
+    ["文禄", 1592, 1596],
+    ["慶長", 1596, 1615],
+    ["元和", 1615, 1624],
+    ["寛永", 1624, 1644],
+    ["正保", 1644, 1648],
+    ["慶安", 1648, 1652],
+    ["承応", 1652, 1655],
+    ["明暦", 1655, 1658],
+    ["万治", 1658, 1661],
+    ["寛文", 1661, 1673],
+    ["延宝", 1673, 1681],
+    ["天和", 1681, 1684],
+    ["貞享", 1684, 1688],
+    ["元禄", 1688, 1704],
+    ["宝永", 1704, 1711],
+    ["正徳", 1711, 1716],
+    ["享保", 1716, 1736],
+    ["元文", 1736, 1741],
+    ["寛保", 1741, 1744],
+    ["延享", 1744, 1748],
+    ["寛延", 1748, 1751],
+    ["宝暦", 1751, 1764],
+    ["明和", 1764, 1772],
+    ["安永", 1772, 1781],
+    ["天明", 1781, 1789],
+    ["寛政", 1789, 1801],
+    ["享和", 1801, 1804],
+    ["文化", 1804, 1818],
+    ["文政", 1818, 1830],
+    ["天保", 1830, 1844],
+    ["弘化", 1844, 1848],
+    ["嘉永", 1848, 1854],
+    ["安政", 1854, 1860],
+    ["万延", 1860, 1861],
+    ["文久", 1861, 1864],
+    ["元治", 1864, 1865],
+    ["慶応", 1865, 1868],
+    ["明治", 1868, 1912],
+    ["大正", 1912, 1926],
+    ["昭和", 1926, 1989],
+    ["平成", 1989, 2019],
+    ["令和", 2019, 2050]
+  ];
+
+  const PALETTE = ["#4A7294", "#5F947E", "#A67C52", "#836B9E"];
+  const FONT_FAM = "'Noto Sans CJK JP', 'Noto Sans JP', 'Yu Gothic', 'Meiryo', sans-serif";
+  const FONT_PRESENCE = "'HGSSoeiPresenceEB', 'Yu Gothic UI', 'Meiryo', sans-serif";
+  const FONT_BOLD_META = "'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Meiryo', 'Noto Sans JP', sans-serif";
+  const FONT_MINCHO = "'HGSMinchoE', 'Yu Mincho', 'MS PMincho', serif";
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+
+  function createSvgEl(tag, attrs = {}, styles = null) {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      el.setAttribute(k, String(v));
+    }
+    if (styles) {
+      const styleStr = Object.entries(styles)
+        .map(([k, v]) => `${k}:${v}`)
+        .join(";");
+      el.setAttribute("style", styleStr);
+    }
+    return el;
+  }
+
+  function parseCSV(text) {
+    const clean = text.replace(/^\uFEFF/, "");
+    const lines = clean.split(/\r?\n/);
+    if (lines.length === 0) return [];
+
+    function splitLine(line) {
+      const result = [];
+      let cur = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            cur += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === ',' && !inQuotes) {
+          result.push(cur);
+          cur = "";
+        } else {
+          cur += ch;
+        }
+      }
+      result.push(cur);
+      return result;
+    }
+
+    const headers = splitLine(lines[0]).map(h => h.trim());
+    const rows = [];
+    for (let i = 1; i < lines.length; i++) {
+      if (i === lines.length - 1 && lines[i].trim() === "") continue;
+      const cols = splitLine(lines[i]);
+      const obj = {};
+      headers.forEach((h, idx) => {
+        obj[h] = (cols[idx] || "").trim();
+      });
+      rows.push(obj);
+    }
+    return rows;
+  }
+
+  function parsePeopleData(csvText) {
+    const rows = parseCSV(csvText);
+    const pName = [];
+    for (const row of rows) {
+      const relation = row.relation || "";
+      const name = row.name || "";
+      const birthStr = row.birth || "";
+      const deathStr = row.death || "";
+      const ageStr = row.age || "";
+
+      if (!name && !birthStr && !deathStr) {
+        pName.push(null);
+        continue;
+      }
+
+      const hasBirth = birthStr !== "" && !Number.isNaN(parseInt(birthStr, 10));
+      const hasDeath = deathStr !== "" && !Number.isNaN(parseInt(deathStr, 10));
+      const birth = hasBirth ? parseInt(birthStr, 10) : null;
+      const death = hasDeath ? parseInt(deathStr, 10) : null;
+
+      if (!hasBirth && !hasDeath) {
+        pName.push(null);
+      } else {
+        const parsedAge = ageStr !== "" && !Number.isNaN(parseInt(ageStr, 10))
+          ? parseInt(ageStr, 10)
+          : null;
+        pName.push({
+          relation,
+          name,
+          hasBirth,
+          hasDeath,
+          birth,
+          death,
+          age: parsedAge,
+          ageText: ageStr
+        });
+      }
+    }
+    if (pName.length === 0) {
+      pName.push({
+        relation: "",
+        name: "データなし",
+        hasBirth: true,
+        hasDeath: true,
+        birth: 1780,
+        death: 1850,
+        age: 70,
+        ageText: "70"
+      });
+    }
+    return pName;
+  }
+
+  function parseEventsData(csvText) {
+    const rows = parseCSV(csvText);
+    const events = [];
+    for (const row of rows) {
+      const evYearStr = row.year || "";
+      const evText = row.event || "";
+      if (evYearStr && evText) {
+        const y = parseInt(evYearStr, 10);
+        if (!Number.isNaN(y)) {
+          events.push({ year: y, text: evText });
+        }
+      }
+    }
+    return events;
+  }
+
+  function estimateTextWidth(text, fontSize) {
+    let total = 0;
+    for (let i = 0; i < text.length; i++) {
+      total += text.charCodeAt(i) > 127 ? fontSize : fontSize * 0.58;
+    }
+    return total;
+  }
+
+  let appliedPnameCsv = DEFAULT_PNAME_CSV;
+  let appliedEventsCsv = DEFAULT_EVENTS_CSV;
+
+  function buildTimelineSVG() {
+    const rowSizeKey = document.querySelector('input[name="rowSize"]:checked').value;
+    const barColorKey = document.querySelector('input[name="barColor"]:checked').value;
+    const pixels_per_year = parseInt(document.querySelector('input[name="pixelsPerYear"]:checked').value, 10) || 1;
+
+    const { row_height, bar_height } = ROW_SIZE_PRESETS[rowSizeKey];
+    const barColorConfig = BAR_COLOR_PRESETS[barColorKey] || BAR_COLOR_PRESETS.green;
+
+    let start_year = parseInt(document.getElementById("input-start-year").value, 10);
+    let end_year = parseInt(document.getElementById("input-end-year").value, 10);
+    if (Number.isNaN(start_year)) start_year = 1540;
+    if (Number.isNaN(end_year) || end_year <= start_year) end_year = start_year + 100;
+
+    const p_name = parsePeopleData(appliedPnameCsv);
+    const events = parseEventsData(appliedEventsCsv);
+    const hasEvents = events.length > 0;
+
+    const origin_x = 60;
+    const origin_y = 50;
+
+    const name_right_x = origin_x - 4;
+    const name_font_size = 4.0;
+    const rel_font_size = 2.5;
+    const year_side_font_size = 3.0;
+    const age_label_font_size = 3.5;
+    const gap_px = 4.0;
+
+    let max_total_width = 0.0;
+    for (const item of p_name) {
+      if (item === null) continue;
+      const w_name = estimateTextWidth(item.name, name_font_size);
+      let row_total_w = w_name;
+      if (item.relation) {
+        const rel_display = `[${item.relation}]`;
+        const w_rel = estimateTextWidth(rel_display, rel_font_size);
+        row_total_w = w_name + gap_px + w_rel;
+      }
+      if (row_total_w > max_total_width) {
+        max_total_width = row_total_w;
+      }
+    }
+
+    const left_margin_x = name_right_x - max_total_width - 2.0;
+
+    const bar_h = 10.0;
+    const bar_y = origin_y - bar_h;
+
+    const year_to_x = (year) => origin_x + (year - start_year) * pixels_per_year;
+    const x_end_pos = year_to_x(end_year);
+    const stripe_width = x_end_pos - left_margin_x;
+
+    function computeBarBounds(item) {
+      const barSpan40Years = 40;
+      if (item.hasBirth && item.hasDeath) {
+        const spanYears = (item.age !== null && item.age > 0)
+          ? item.age
+          : Math.max(item.death - item.birth, 1);
+        const x_start = year_to_x(item.birth);
+        const w = spanYears * pixels_per_year;
+        const x_end = x_start + w;
+        return {
+          mode: "birth_and_death",
+          x_start,
+          x_end,
+          w,
+          showBirthLabel: true,
+          showDeathLabel: true,
+          showBirthTick: true
+        };
+      } else if (!item.hasBirth && item.hasDeath) {
+        // deathが有って、birthは無い場合：40年の棒の中で0〜50%で透明→色有になり、50〜100%は色完全出現
+        const x_end = year_to_x(item.death);
+        const x_start = year_to_x(item.death - barSpan40Years);
+        const w = Math.max(0.1, x_end - x_start);
+        return {
+          mode: "death_only_40y",
+          x_start,
+          x_end,
+          w,
+          showBirthLabel: false,
+          showDeathLabel: true,
+          showBirthTick: false
+        };
+      } else {
+        // birthが有って、deathは無い場合：40年の棒の中で0〜50%は色完全出現、50〜100%で色有→透明に消えていく
+        const x_start = year_to_x(item.birth);
+        const x_end = year_to_x(item.birth + barSpan40Years);
+        const w = Math.max(0.1, x_end - x_start);
+        return {
+          mode: "birth_only_40y",
+          x_start,
+          x_end,
+          w,
+          showBirthLabel: true,
+          showDeathLabel: false,
+          showBirthTick: true
+        };
+      }
+    }
+
+    function getBaseColorForMode(config, isStartSide) {
+      if (config.type === "solid") {
+        return config.color;
+      }
+      if (isStartSide) {
+        return config.stops[0] ? config.stops[0].color : config.fadeColor;
+      }
+      return config.stops[config.stops.length - 1]
+        ? config.stops[config.stops.length - 1].color
+        : config.fadeColor;
+    }
+
+    function createHalfFadeGradient(gradId, widthVal, colorHex, mode) {
+      const grad = createSvgEl("linearGradient", {
+        id: gradId,
+        gradientUnits: "userSpaceOnUse",
+        x1: "0",
+        y1: "0",
+        x2: String(Math.max(widthVal, 0.1)),
+        y2: "0"
+      });
+      if (mode === "death_only_40y") {
+        // 0%で透明 → 50%で完全出現 → 100%まで維持
+        grad.appendChild(createSvgEl("stop", {
+          offset: "0%",
+          "stop-color": colorHex,
+          "stop-opacity": "0"
+        }));
+        grad.appendChild(createSvgEl("stop", {
+          offset: "50%",
+          "stop-color": colorHex,
+          "stop-opacity": "1"
+        }));
+        grad.appendChild(createSvgEl("stop", {
+          offset: "100%",
+          "stop-color": colorHex,
+          "stop-opacity": "1"
+        }));
+      } else {
+        // birth_only_40y: 0%〜50%は完全出現 → 100%で透明に消える
+        grad.appendChild(createSvgEl("stop", {
+          offset: "0%",
+          "stop-color": colorHex,
+          "stop-opacity": "1"
+        }));
+        grad.appendChild(createSvgEl("stop", {
+          offset: "50%",
+          "stop-color": colorHex,
+          "stop-opacity": "1"
+        }));
+        grad.appendChild(createSvgEl("stop", {
+          offset: "100%",
+          "stop-color": colorHex,
+          "stop-opacity": "0"
+        }));
+      }
+      return grad;
+    }
+
+    const last_p_name_y = origin_y + (p_name.length - 1) * row_height + bar_height + 2;
+    const base_event_y = last_p_name_y + 10;
+    const border_bottom_y = hasEvents ? base_event_y + 40 : base_event_y;
+    const y_bottom_line = base_event_y + 40;
+
+    const svgMinX = Math.min(0, Math.floor(left_margin_x - 10));
+    const svgWidth = (x_end_pos + 2) - svgMinX;
+    const svgHeight = border_bottom_y + 15;
+
+    const svg = createSvgEl("svg", {
+      xmlns: SVG_NS,
+      width: `${svgWidth}mm`,
+      height: `${svgHeight}mm`,
+      viewBox: `${svgMinX} 0 ${svgWidth} ${svgHeight}`
+    });
+
+    const defs = createSvgEl("defs");
+    svg.appendChild(defs);
+
+    const graphClipId = "clip_within_year_range";
+    const clipPath = createSvgEl("clipPath", { id: graphClipId });
+    clipPath.appendChild(createSvgEl("rect", {
+      x: String(origin_x),
+      y: "0",
+      width: String(Math.max(0, x_end_pos - origin_x)),
+      height: String(svgHeight + 10)
+    }));
+    defs.appendChild(clipPath);
+
+    const group = createSvgEl("g", {
+      id: "timeline_group"
+    });
+    svg.appendChild(group);
+
+    const backgroundLayer = createSvgEl("g", { id: "background_layer" });
+    const labelsLayer = createSvgEl("g", { id: "labels_layer" });
+    const borderLayer = createSvgEl("g", { id: "border_layer" });
+
+    const graphAreaGroup = createSvgEl("g", {
+      id: "graph_area_group",
+      "clip-path": `url(#${graphClipId})`
+    });
+    const barsLayer = createSvgEl("g", { id: "bars_layer" });
+    const eventsLayer = createSvgEl("g", { id: "events_layer" });
+    const overlayCalloutLayer = createSvgEl("g", { id: "overlay_callout_layer" });
+
+    graphAreaGroup.appendChild(barsLayer);
+    graphAreaGroup.appendChild(eventsLayer);
+    graphAreaGroup.appendChild(overlayCalloutLayer);
+
+    group.appendChild(backgroundLayer);
+    group.appendChild(graphAreaGroup);
+    group.appendChild(labelsLayer);
+    group.appendChild(borderLayer);
+
+    // 人物行の背景ゼブラストライプ
+    p_name.forEach((_item, i) => {
+      if (i % 2 === 1) {
+        const row_top = i === 0 ? origin_y : origin_y + (i - 1) * row_height + bar_height + 2;
+        const row_bottom = origin_y + i * row_height + bar_height + 2;
+
+        const stripe_rect = createSvgEl("rect", {
+          x: left_margin_x,
+          y: row_top,
+          width: stripe_width,
+          height: row_bottom - row_top
+        }, {
+          "fill": "#E6E6E6",
+          "stroke": "none",
+          "shape-rendering": "crispEdges"
+        });
+        backgroundLayer.appendChild(stripe_rect);
+      }
+    });
+
+    // グリッド線と目盛の描画
+    for (let y = start_year + 1; y < end_year; y++) {
+      const tx = year_to_x(y);
+      if (tx <= origin_x || tx >= x_end_pos) continue;
+      if (y % 10 === 0) {
+        const grid = createSvgEl("path", {
+          d: `M ${tx},${origin_y - 20} V ${base_event_y}`
+        }, {
+          "stroke": "#808080",
+          "stroke-width": "0.4",
+          "shape-rendering": "crispEdges"
+        });
+        backgroundLayer.appendChild(grid);
+      } else if (y % 5 === 0) {
+        const grid = createSvgEl("path", {
+          d: `M ${tx},${origin_y} V ${base_event_y}`
+        }, {
+          "stroke": "#808080",
+          "stroke-width": "0.2",
+          "shape-rendering": "crispEdges"
+        });
+        backgroundLayer.appendChild(grid);
+      } else {
+        const path_parts = [];
+        p_name.forEach((_item, i) => {
+          const y_base = origin_y + i * row_height;
+          const line_y = y_base + bar_height;
+          const intersect_y = line_y + 2;
+          path_parts.push(`M ${tx},${intersect_y - 2} V ${intersect_y}`);
+        });
+        if (path_parts.length > 0) {
+          const grid = createSvgEl("path", {
+            d: path_parts.join(" ")
+          }, {
+            "stroke": "#808080",
+            "stroke-width": "0.15",
+            "shape-rendering": "crispEdges"
+          });
+          backgroundLayer.appendChild(grid);
+        }
+      }
+    }
+
+    // 50年ごと・10年ごとの基準線と西暦テキスト
+    const firstDecade = Math.ceil(start_year / 10) * 10;
+    for (let y = firstDecade; y <= end_year; y += 10) {
+      const tx = year_to_x(y);
+      if (tx < origin_x || tx > x_end_pos) continue;
+      if (y % 50 === 0) {
+        if (y !== start_year && y !== end_year && tx > origin_x && tx < x_end_pos) {
+          const line = createSvgEl("path", {
+            d: `M ${tx},${origin_y - 25} V ${base_event_y}`
+          }, {
+            "stroke": "#808080",
+            "stroke-width": "0.4",
+            "shape-rendering": "crispEdges"
+          });
+          backgroundLayer.appendChild(line);
+        }
+        const year_text = createSvgEl("text", {
+          x: tx,
+          y: origin_y - 12,
+          transform: `rotate(-90, ${tx}, ${origin_y - 12})`
+        }, {
+          "font-size": "3.5px",
+          "font-family": FONT_FAM,
+          "text-anchor": "start",
+          "fill": "#333333",
+          "font-weight": "bold"
+        });
+        year_text.textContent = `${y}`;
+        backgroundLayer.appendChild(year_text);
+      } else {
+        const year_text = createSvgEl("text", {
+          x: tx,
+          y: origin_y - 12,
+          transform: `rotate(-90, ${tx}, ${origin_y - 12})`
+        }, {
+          "font-size": "2.5px",
+          "font-family": FONT_FAM,
+          "text-anchor": "start",
+          "fill": "#666666"
+        });
+        year_text.textContent = `${y}`;
+        backgroundLayer.appendChild(year_text);
+      }
+    }
+
+    // 元号バー（ERAS）
+    ERAS.forEach(([name, sy, ey], idx) => {
+      if (ey <= start_year || sy >= end_year) return;
+
+      const render_sy = Math.max(sy, start_year);
+      const render_ey = Math.min(ey, end_year);
+
+      const bx = year_to_x(render_sy);
+      const bw = (render_ey - render_sy) * pixels_per_year;
+      const cx = bx + bw / 2.0;
+      const color = PALETTE[idx % PALETTE.length];
+
+      const rect = createSvgEl("rect", {
+        x: bx,
+        y: bar_y,
+        width: bw,
+        height: bar_h
+      }, {
+        "fill": color,
+        "stroke": "#FFFFFF",
+        "stroke-width": "0.18"
+      });
+      backgroundLayer.appendChild(rect);
+
+      if (bw >= 7) {
+        const fs_h = bw <= 9 ? "2.4px" : "2.8px";
+        const txt = createSvgEl("text", {
+          x: cx,
+          y: bar_y + bar_h / 2.0 + 1.0
+        }, {
+          "font-family": FONT_FAM,
+          "font-size": fs_h,
+          "font-weight": "bold",
+          "fill": "#FFFFFF",
+          "text-anchor": "middle"
+        });
+        txt.textContent = name;
+        backgroundLayer.appendChild(txt);
+      } else if (bw >= 2) {
+        const c1 = name[0];
+        const c2 = name[1] || "";
+        const t_top = createSvgEl("text", {
+          x: cx,
+          y: bar_y + 3.8
+        }, {
+          "font-family": FONT_FAM,
+          "font-size": "2.1px",
+          "font-weight": "bold",
+          "fill": "#FFFFFF",
+          "text-anchor": "middle"
+        });
+        t_top.textContent = c1;
+        backgroundLayer.appendChild(t_top);
+
+        const t_bot = createSvgEl("text", {
+          x: cx,
+          y: bar_y + 7.8
+        }, {
+          "font-family": FONT_FAM,
+          "font-size": "2.1px",
+          "font-weight": "bold",
+          "fill": "#FFFFFF",
+          "text-anchor": "middle"
+        });
+        t_bot.textContent = c2;
+        backgroundLayer.appendChild(t_bot);
+      } else {
+        const c1 = name[0];
+        const c2 = name[1] || "";
+        const t_top = createSvgEl("text", {
+          x: cx,
+          y: bar_y - 4.5
+        }, {
+          "font-family": FONT_FAM,
+          "font-size": "2.1px",
+          "font-weight": "bold",
+          "fill": "#243447",
+          "text-anchor": "middle"
+        });
+        t_top.textContent = c1;
+        backgroundLayer.appendChild(t_top);
+
+        const t_bot = createSvgEl("text", {
+          x: cx,
+          y: bar_y - 2.0
+        }, {
+          "font-family": FONT_FAM,
+          "font-size": "2.1px",
+          "font-weight": "bold",
+          "fill": "#243447",
+          "text-anchor": "middle"
+        });
+        t_bot.textContent = c2;
+        backgroundLayer.appendChild(t_bot);
+      }
+    });
+
+    // 人物行の描画
+    const barGeometryList = [];
+
+    p_name.forEach((item, i) => {
+      const y_base = origin_y + i * row_height;
+      const line_y = y_base + bar_height;
+
+      const guide_line = createSvgEl("path", {
+        d: `M ${left_margin_x},${line_y + 2} H ${x_end_pos}`
+      }, {
+        "stroke": "#808080",
+        "stroke-width": "0.2",
+        "stroke-dasharray": "none"
+      });
+      backgroundLayer.appendChild(guide_line);
+
+      if (item === null) {
+        barGeometryList.push(null);
+        return;
+      }
+
+      const bounds = computeBarBounds(item);
+      const { x_start, x_end, w, mode, showBirthTick } = bounds;
+      const rx = Math.min(1.5, bar_height / 2.0, w / 2.0);
+      const bar_y_pos = y_base + 2;
+
+      barGeometryList.push({ ...bounds, bar_y_pos });
+
+      if (x_start >= x_end_pos || x_end <= origin_x) return;
+
+      let barFill = "";
+      let strokeColor = "none";
+      const hasBorder = Boolean(barColorConfig.stroke && barColorConfig.stroke !== "none");
+
+      if (mode === "death_only_40y" || mode === "birth_only_40y") {
+        const isStartSide = mode === "birth_only_40y";
+        const solidColor = getBaseColorForMode(barColorConfig, isStartSide);
+
+        const fillGradId = `bar_fill_fade_${mode}_${i}`;
+        defs.appendChild(createHalfFadeGradient(fillGradId, w, solidColor, mode));
+        barFill = `url(#${fillGradId})`;
+
+        if (hasBorder) {
+          const strokeGradId = `bar_stroke_fade_${mode}_${i}`;
+          defs.appendChild(createHalfFadeGradient(strokeGradId, w, barColorConfig.stroke, mode));
+          strokeColor = `url(#${strokeGradId})`;
+        } else {
+          strokeColor = "none";
+        }
+      } else {
+        // birth, death のデータが両方ある場合はこれまでのまま
+        if (barColorConfig.type === "solid") {
+          barFill = barColorConfig.color;
+        } else {
+          const grad_id = `bar_gradient_${i}`;
+          const grad = createSvgEl("linearGradient", {
+            id: grad_id,
+            gradientUnits: "userSpaceOnUse",
+            x1: "0",
+            y1: "0",
+            x2: String(Math.max(w, 0.1)),
+            y2: "0"
+          });
+          for (const st of barColorConfig.stops) {
+            grad.appendChild(createSvgEl("stop", {
+              offset: st.offset,
+              "stop-color": st.color
+            }));
+          }
+          defs.appendChild(grad);
+          barFill = `url(#${grad_id})`;
+        }
+        strokeColor = barColorConfig.stroke || "none";
+      }
+
+      const path_d = (
+        `M 0,0 ` +
+        `H ${Math.max(0, w - rx)} ` +
+        `a ${rx},${rx} 0 0 1 ${rx},${rx} ` +
+        `V ${Math.max(0, bar_height - rx)} ` +
+        `a ${rx},${rx} 0 0 1 -${rx},${rx} ` +
+        `H 0 ` +
+        `Z`
+      );
+
+      const barStyle = {
+        "fill": barFill,
+        "stroke": strokeColor,
+        "fill-opacity": "1"
+      };
+      if (strokeColor !== "none") {
+        barStyle["stroke-width"] = barColorConfig.strokeWidth || "0.4";
+        barStyle["stroke-linejoin"] = "round";
+      }
+
+      const bar_path = createSvgEl("path", {
+        d: path_d,
+        transform: `translate(${x_start}, ${bar_y_pos})`
+      }, barStyle);
+      barsLayer.appendChild(bar_path);
+
+      if (showBirthTick && x_start >= origin_x) {
+        const birth_line = createSvgEl("path", {
+          d: `M ${x_start},${bar_y_pos} V ${bar_y_pos + bar_height}`
+        }, {
+          "stroke": "#000000",
+          "stroke-width": "0.4",
+          "shape-rendering": "crispEdges"
+        });
+        barsLayer.appendChild(birth_line);
+      }
+    });
+
+    // イベント縦線
+    if (hasEvents) {
+      const y_base = base_event_y;
+
+      for (const ev of events) {
+        const x_pos = year_to_x(ev.year);
+        if (x_pos <= origin_x || x_pos >= x_end_pos) continue;
+        const excluded_intervals = [];
+
+        p_name.forEach((item, i) => {
+          const geom = barGeometryList[i];
+          if (item === null || !geom) return;
+          if (geom.x_start <= x_pos && x_pos <= geom.x_end) {
+            const y_bar_top = geom.bar_y_pos;
+            const y_bar_bottom = y_bar_top + bar_height;
+            excluded_intervals.push([y_bar_top - 1.0, y_bar_bottom + 1.0]);
+          }
+        });
+
+        excluded_intervals.sort((a, b) => a[0] - b[0]);
+        const merged = [];
+        for (const [start_ex, end_ex] of excluded_intervals) {
+          if (merged.length === 0 || start_ex > merged[merged.length - 1][1]) {
+            merged.push([start_ex, end_ex]);
+          } else {
+            merged[merged.length - 1][1] = Math.max(merged[merged.length - 1][1], end_ex);
+          }
+        }
+
+        const path_d_parts = [];
+        let curr_y = origin_y;
+        for (const [start_ex, end_ex] of merged) {
+          if (start_ex > curr_y) {
+            const seg_end = Math.min(start_ex, y_base);
+            if (seg_end > curr_y) {
+              path_d_parts.push(`M ${x_pos},${curr_y} V ${seg_end}`);
+            }
+          }
+          curr_y = Math.max(curr_y, end_ex);
+        }
+
+        if (curr_y < y_base) {
+          path_d_parts.push(`M ${x_pos},${curr_y} V ${y_base}`);
+        }
+
+        if (path_d_parts.length > 0) {
+          const vert_line = createSvgEl("path", {
+            d: path_d_parts.join(" ")
+          }, {
+            "stroke": "#c83737",
+            "stroke-width": "0.65",
+            "shape-rendering": "crispEdges"
+          });
+          eventsLayer.appendChild(vert_line);
+        }
+      }
+    }
+
+    // イベント縦書きテキスト
+    if (hasEvents) {
+      const y_base = base_event_y;
+      const y_sub_line = y_base + 10;
+
+      for (const ev of events) {
+        const x_pos = year_to_x(ev.year);
+        if (x_pos <= origin_x || x_pos >= x_end_pos) continue;
+
+        const year_label = createSvgEl("text", {
+          x: x_pos,
+          y: y_base + 1
+        }, {
+          "font-size": "3.5px",
+          "font-family": FONT_MINCHO,
+          "writing-mode": "vertical-rl",
+          "text-anchor": "start",
+          "fill": "#c83737",
+          "font-weight": "normal"
+        });
+        year_label.textContent = `${ev.year}`;
+        eventsLayer.appendChild(year_label);
+
+        const event_label = createSvgEl("text", {
+          x: x_pos,
+          y: y_sub_line + 1
+        }, {
+          "font-size": "3px",
+          "font-family": FONT_MINCHO,
+          "writing-mode": "vertical-rl",
+          "text-anchor": "start",
+          "fill": "#c83737",
+          "font-weight": "normal"
+        });
+        event_label.textContent = ev.text;
+        eventsLayer.appendChild(event_label);
+      }
+    }
+
+    // 続柄・人物名・birth / death / [x歳] ラベル
+    p_name.forEach((item, i) => {
+      const geom = barGeometryList[i];
+      if (item === null || !geom) return;
+
+      const { relation, name, birth, death, ageText } = item;
+      const y_base = origin_y + i * row_height;
+      const { x_start, x_end, showBirthLabel, showDeathLabel } = geom;
+
+      const bar_center_y = y_base + 2 + bar_height / 2.0;
+      const bar_bottom_y = y_base + 2 + bar_height;
+
+      const name_text = createSvgEl("text", {
+        x: name_right_x,
+        y: bar_bottom_y - name_font_size * 0.15
+      }, {
+        "font-size": `${name_font_size}px`,
+        "font-family": FONT_PRESENCE,
+        "text-anchor": "end",
+        "fill": "#222222",
+        "font-weight": "normal"
+      });
+      name_text.textContent = name;
+      labelsLayer.appendChild(name_text);
+
+      if (relation) {
+        const w_name = estimateTextWidth(name, name_font_size);
+        const relation_right_x = name_right_x - w_name - gap_px;
+
+        const relation_text = createSvgEl("text", {
+          x: relation_right_x,
+          y: bar_bottom_y - rel_font_size * 0.15
+        }, {
+          "font-size": `${rel_font_size}px`,
+          "font-family": FONT_PRESENCE,
+          "text-anchor": "end",
+          "fill": "#333333",
+          "font-weight": "normal"
+        });
+        relation_text.textContent = `[${relation}]`;
+        labelsLayer.appendChild(relation_text);
+      }
+
+      const pad_x = 0.4;
+
+      // birth テキスト
+      if (showBirthLabel && birth !== null) {
+        const birthStr = `${birth}`;
+        const birth_x = x_start - 2;
+        if (birth_x >= origin_x && birth_x < x_end_pos) {
+          const birth_y = bar_center_y + year_side_font_size * 0.36;
+          const birth_w = estimateTextWidth(birthStr, year_side_font_size);
+          const birth_h = year_side_font_size;
+
+          const birth_bg = createSvgEl("rect", {
+            x: birth_x - birth_w - pad_x,
+            y: bar_center_y - birth_h / 2.0,
+            width: birth_w + pad_x * 2,
+            height: birth_h
+          }, {
+            "fill": "#FFFFFF",
+            "fill-opacity": "0.8",
+            "stroke": "none",
+            "shape-rendering": "crispEdges"
+          });
+          overlayCalloutLayer.appendChild(birth_bg);
+
+          const birth_text = createSvgEl("text", {
+            x: birth_x,
+            y: birth_y
+          }, {
+            "font-size": `${year_side_font_size}px`,
+            "font-family": FONT_BOLD_META,
+            "font-weight": "900",
+            "text-anchor": "end",
+            "fill": "#111111",
+            "stroke": "#111111",
+            "stroke-width": "0.14px",
+            "paint-order": "stroke fill"
+          });
+          birth_text.textContent = birthStr;
+          overlayCalloutLayer.appendChild(birth_text);
+        }
+      }
+
+      // death テキスト
+      let death_x = null;
+      let death_w = 0;
+
+      if (showDeathLabel && death !== null) {
+        const deathStr = `${death}`;
+        death_x = x_end + 2;
+        death_w = estimateTextWidth(deathStr, year_side_font_size);
+
+        if (death_x >= origin_x && death_x < x_end_pos) {
+          const death_y = bar_center_y + year_side_font_size * 0.36;
+          const death_h = year_side_font_size;
+
+          const death_bg = createSvgEl("rect", {
+            x: death_x - pad_x,
+            y: bar_center_y - death_h / 2.0,
+            width: death_w + pad_x * 2,
+            height: death_h
+          }, {
+            "fill": "#FFFFFF",
+            "fill-opacity": "0.8",
+            "stroke": "none",
+            "shape-rendering": "crispEdges"
+          });
+          overlayCalloutLayer.appendChild(death_bg);
+
+          const death_text = createSvgEl("text", {
+            x: death_x,
+            y: death_y
+          }, {
+            "font-size": `${year_side_font_size}px`,
+            "font-family": FONT_BOLD_META,
+            "font-weight": "900",
+            "text-anchor": "start",
+            "fill": "#111111",
+            "stroke": "#111111",
+            "stroke-width": "0.14px",
+            "paint-order": "stroke fill"
+          });
+          death_text.textContent = deathStr;
+          overlayCalloutLayer.appendChild(death_text);
+        }
+      }
+
+      // age テキスト（deathテキストの右端から1px間隔で描画）
+      if (ageText && showDeathLabel && death_x !== null) {
+        const age_prefix = `[${ageText}`;
+        const age_kanji = `歳`;
+        const age_suffix = `]`;
+        const age_label_str = `${age_prefix}${age_kanji}${age_suffix}`;
+
+        const age_x = death_x + death_w + 1;
+        if (age_x >= origin_x && age_x < x_end_pos) {
+          const age_y = bar_center_y + age_label_font_size * 0.36;
+          const age_w = estimateTextWidth(age_label_str, age_label_font_size) - 0.15;
+          const age_h = age_label_font_size;
+
+          const age_bg_rect = createSvgEl("rect", {
+            x: age_x - pad_x,
+            y: bar_center_y - age_h / 2.0,
+            width: age_w + pad_x * 2,
+            height: age_h
+          }, {
+            "fill": "#FFFFFF",
+            "fill-opacity": "0.8",
+            "stroke": "none",
+            "shape-rendering": "crispEdges"
+          });
+          overlayCalloutLayer.appendChild(age_bg_rect);
+
+          const age_text = createSvgEl("text", {
+            x: age_x,
+            y: age_y
+          }, {
+            "font-size": `${age_label_font_size}px`,
+            "font-family": FONT_BOLD_META,
+            "text-anchor": "start",
+            "fill": "#111111"
+          });
+
+          const tspan_prefix = createSvgEl("tspan", {}, {
+            "font-weight": "900",
+            "stroke": "#111111",
+            "stroke-width": "0.16px",
+            "paint-order": "stroke fill"
+          });
+          tspan_prefix.textContent = age_prefix;
+          age_text.appendChild(tspan_prefix);
+
+          const tspan_kanji = createSvgEl("tspan", {}, {
+            "font-weight": "700",
+            "stroke": "none"
+          });
+          tspan_kanji.textContent = age_kanji;
+          age_text.appendChild(tspan_kanji);
+
+          const tspan_suffix = createSvgEl("tspan", {}, {
+            "font-weight": "900",
+            "stroke": "#111111",
+            "stroke-width": "0.16px",
+            "paint-order": "stroke fill"
+          });
+          tspan_suffix.textContent = age_suffix;
+          age_text.appendChild(tspan_suffix);
+
+          overlayCalloutLayer.appendChild(age_text);
+        }
+      }
+    });
+
+    // 枠線・基準横線（イベントデータが無い場合は start_year, end_year の縦線をベースラインまでとする）
+    const border_stroke_width = "0.6";
+    const vertical_end_y = hasEvents ? y_bottom_line : base_event_y;
+
+    const left_border_line = createSvgEl("path", {
+      d: `M ${origin_x},${origin_y - 25} V ${vertical_end_y}`
+    }, {
+      "stroke": "#000000",
+      "stroke-width": border_stroke_width,
+      "shape-rendering": "crispEdges"
+    });
+    borderLayer.appendChild(left_border_line);
+
+    const right_border_line = createSvgEl("path", {
+      d: `M ${x_end_pos},${origin_y - 25} V ${vertical_end_y}`
+    }, {
+      "stroke": "#000000",
+      "stroke-width": border_stroke_width,
+      "shape-rendering": "crispEdges"
+    });
+    borderLayer.appendChild(right_border_line);
+
+    // 5年ごと縦線の最下部ベースライン（0.8px）：イベントの有無にかかわらず start_year〜end_year まで常に描画
+    const event_line = createSvgEl("path", {
+      d: `M ${origin_x},${base_event_y} H ${x_end_pos}`
+    }, {
+      "stroke": "#000000",
+      "stroke-width": "0.8",
+      "stroke-dasharray": "none",
+      "shape-rendering": "crispEdges"
+    });
+    borderLayer.appendChild(event_line);
+
+    if (hasEvents) {
+      const y_sub_line = base_event_y + 10;
+
+      const event_sub_line = createSvgEl("path", {
+        d: `M ${origin_x},${y_sub_line} H ${x_end_pos}`
+      }, {
+        "stroke": "#000000",
+        "stroke-width": "0.5",
+        "stroke-dasharray": "none",
+        "shape-rendering": "crispEdges"
+      });
+      borderLayer.appendChild(event_sub_line);
+    }
+
+    const origin_line = createSvgEl("path", {
+      d: `M ${left_margin_x},${origin_y} H ${x_end_pos}`
+    }, {
+      "stroke": "#000000",
+      "stroke-width": border_stroke_width,
+      "shape-rendering": "crispEdges"
+    });
+    borderLayer.appendChild(origin_line);
+
+    return { svg, svgWidth, svgHeight, pixels_per_year };
+  }
+
+  let currentZoom = 1.0;
+  let latestSvgElement = null;
+  let latestMetrics = { svgWidth: 0, svgHeight: 0 };
+
+  function render() {
+    const container = document.getElementById("svg-container");
+    const { svg, svgWidth, svgHeight, pixels_per_year } = buildTimelineSVG();
+    latestSvgElement = svg;
+    latestMetrics = { svgWidth, svgHeight };
+
+    const basePxW = svgWidth * 3.7795275591;
+    const basePxH = svgHeight * 3.7795275591;
+    svg.style.width = `${basePxW * currentZoom}px`;
+    svg.style.height = `${basePxH * currentZoom}px`;
+    svg.style.display = "block";
+
+    container.innerHTML = "";
+    container.appendChild(svg);
+
+    document.getElementById("header-scale-badge").textContent =
+      `${pixels_per_year}px = ${pixels_per_year}mm / 年`;
+    document.getElementById("status-info").textContent =
+      `ドキュメントサイズ: ${svgWidth.toFixed(1)} × ${svgHeight.toFixed(1)} mm（1年 = ${pixels_per_year}mm）`;
+    document.getElementById("zoom-label").textContent = `${Math.round(currentZoom * 100)}%`;
+  }
+
+  function attachCsvFileLoader(inputId, textareaId, onLoaded) {
+    document.getElementById(inputId).addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        document.getElementById(textareaId).value = ev.target.result;
+        onLoaded(ev.target.result);
+        render();
+      };
+      reader.readAsText(file, "UTF-8");
+      e.target.value = "";
+    });
+  }
+
+  function getCleanSvgString() {
+    if (!latestSvgElement) return "";
+    const clone = latestSvgElement.cloneNode(true);
+    clone.removeAttribute("style");
+    const serializer = new XMLSerializer();
+    return '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n' + serializer.serializeToString(clone);
+  }
+
+  function downloadLosslessQualityJpeg() {
+    if (!latestSvgElement) return;
+
+    const clone = latestSvgElement.cloneNode(true);
+    clone.removeAttribute("style");
+
+    const mmToPx = 3.7795275591;
+    const exportScale = 2.0;
+    const pixelWidth = Math.ceil(latestMetrics.svgWidth * mmToPx * exportScale);
+    const pixelHeight = Math.ceil(latestMetrics.svgHeight * mmToPx * exportScale);
+
+    clone.setAttribute("width", String(pixelWidth));
+    clone.setAttribute("height", String(pixelHeight));
+
+    const serializer = new XMLSerializer();
+    const svgString = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n' + serializer.serializeToString(clone);
+    const svgBlob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(svgBlob);
+
+    const img = new Image();
+    img.onload = function() {
+      const canvas = document.createElement("canvas");
+      canvas.width = pixelWidth;
+      canvas.height = pixelHeight;
+      const ctx = canvas.getContext("2d");
+
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(img, 0, 0, pixelWidth, pixelHeight);
+
+      URL.revokeObjectURL(url);
+
+      canvas.toBlob(function(jpegBlob) {
+        if (!jpegBlob) return;
+        const jpegUrl = URL.createObjectURL(jpegBlob);
+        const a = document.createElement("a");
+        a.href = jpegUrl;
+        a.download = "timeline.jpg";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(jpegUrl);
+      }, "image/jpeg", 1.0);
+    };
+
+    img.onerror = function() {
+      URL.revokeObjectURL(url);
+      alert("JPEGの生成に失敗しました。ブラウザのセキュリティ制限やフォント設定をご確認ください。");
+    };
+
+    img.src = url;
+  }
+
+  document.getElementById("csv-pname").value = DEFAULT_PNAME_CSV;
+  document.getElementById("csv-events").value = DEFAULT_EVENTS_CSV;
+
+  document.querySelectorAll('input[name="rowSize"], input[name="pixelsPerYear"], input[name="barColor"]').forEach(el => {
+    el.addEventListener("change", render);
+  });
+
+  document.getElementById("input-start-year").addEventListener("input", render);
+  document.getElementById("input-end-year").addEventListener("input", render);
+
+  document.getElementById("btn-update-csv").addEventListener("click", () => {
+    appliedPnameCsv = document.getElementById("csv-pname").value;
+    appliedEventsCsv = document.getElementById("csv-events").value;
+    render();
+  });
+
+  attachCsvFileLoader("file-pname", "csv-pname", (val) => {
+    appliedPnameCsv = val;
+  });
+  attachCsvFileLoader("file-events", "csv-events", (val) => {
+    appliedEventsCsv = val;
+  });
+
+  document.getElementById("zoom-in").addEventListener("click", () => {
+    currentZoom = Math.min(8.0, +(currentZoom + 0.25).toFixed(2));
+    render();
+  });
+
+  document.getElementById("zoom-out").addEventListener("click", () => {
+    currentZoom = Math.max(0.25, +(currentZoom - 0.25).toFixed(2));
+    render();
+  });
+
+  document.getElementById("zoom-reset").addEventListener("click", () => {
+    currentZoom = 1.0;
+    render();
+  });
+
+  document.getElementById("btn-download-svg").addEventListener("click", () => {
+    const svgCode = getCleanSvgString();
+    const blob = new Blob([svgCode], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "timeline.svg";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+
+  document.getElementById("btn-download-jpeg").addEventListener("click", downloadLosslessQualityJpeg);
+
+  render();
+})();
+</script>
+</body>
+</html>
